@@ -353,7 +353,7 @@ try {
   // Controlled tabs live in one purple "HailBrowser" tab group, mirrored in the panel.
   const groupOf = () => sw.evaluate(async (id) => {
     const t = await chrome.tabs.get(id);
-    return t.groupId === -1 ? null : chrome.tabGroups.get(t.groupId).then((g) => ({ title: g.title, color: g.color }));
+    return t.groupId === -1 ? null : chrome.tabGroups.get(t.groupId).then((g) => ({ title: g.title, color: g.color }), () => null);
   }, agentTab);
   const grouped = await groupOf();
   assert.ok(grouped && /HailBrowser/.test(grouped.title) && grouped.color === 'purple', JSON.stringify(grouped));
