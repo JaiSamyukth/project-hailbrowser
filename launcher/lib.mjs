@@ -279,7 +279,7 @@ export function listFiles(dir, base = dir, out = []) {
 export function applyTree(srcDir, root, previousFiles = []) {
   const files = listFiles(srcDir);
   if (!files.includes('extension/manifest.json')) throw new Error('The download does not look like HailBrowser (no extension/manifest.json).');
-  if (!files.includes('launcher/hailbrowser.mjs')) throw new Error('That branch on GitHub has no start script yet, so it was not installed. Pick another branch in Settings → Updates.');
+  if (!files.includes('launcher/hailbrowser.mjs')) throw Object.assign(new Error('nolauncher'), { noLauncher: true });
   const backup = path.join(root, STATE_DIR, 'backup');
   fs.rmSync(backup, { recursive: true, force: true });
   const touched = []; // [rel, existedBefore]
@@ -418,7 +418,15 @@ export async function update(config, { root = ROOT, log = console.log } = {}) {
     if (top.length !== 1) throw new Error('Unexpected download layout.');
     const src = path.join(out, top[0]);
     const lockBefore = fs.existsSync(path.join(root, 'package-lock.json')) ? fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8') : '';
-    const { files, changed } = applyTree(src, root, installed?.files || []);
+    let applied;
+    try {
+      applied = applyTree(src, root, installed?.files || []);
+    } catch (e) {
+      if (!e.noLauncher) throw e;
+      // The branch predates the start script (its pull request is not merged yet): nothing to install.
+      return { updated: false, message: `No update yet: "${branch}" on GitHub is older than this copy (it has no start script).`, older: true };
+    }
+    const { files, changed } = applied;
     const lockAfter = fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8');
     if (lockAfter !== lockBefore || !fs.existsSync(path.join(root, 'node_modules'))) npmInstall(root, log);
     writeStamp(root, sha);

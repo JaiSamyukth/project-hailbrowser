@@ -50,7 +50,8 @@ async function runUpdate(config, { quiet = false } = {}) {
   try {
     const r = await update(config, { log: info });
     if (r.updated) ok(r.message);
-    else if (!quiet || !/up to date/i.test(r.message)) (/up to date/i.test(r.message) ? ok : warn)(r.message);
+    else if (/up to date/i.test(r.message) || r.older) { if (!quiet) ok(r.message); }
+    else warn(r.message);
     return r;
   } catch (e) {
     warn(`Could not check for updates: ${e.message}`);
@@ -253,4 +254,9 @@ async function main() {
   else await menu(config);
 }
 
-main().catch((e) => { warn(e.stack || e.message); process.exitCode = 1; }).finally(() => rl?.close());
+main().catch((e) => {
+  // Ctrl+C or Ctrl+D at a question just leaves.
+  if (e?.name === 'AbortError' || e?.code === 'ABORT_ERR') { console.log(); return; }
+  warn(e.stack || e.message);
+  process.exitCode = 1;
+}).finally(() => rl?.close());

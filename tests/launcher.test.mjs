@@ -128,7 +128,7 @@ test('a download without the launcher is refused', () => {
   fakeRepo(root, { 'extension/manifest.json': 'v1', 'launcher/hailbrowser.mjs': 'l1' });
   const src = tmp();
   fakeRepo(src, { 'extension/manifest.json': 'v0' });
-  assert.throws(() => applyTree(src, root, []), /no start script/);
+  assert.throws(() => applyTree(src, root, []), (e) => e.noLauncher === true);
   assert.equal(read(root, 'extension/manifest.json'), 'v1');
 });
 
